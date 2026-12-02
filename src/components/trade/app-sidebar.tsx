@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Handshake, Users, FlaskConical, Truck, Landmark, Sprout, FileText } from "lucide-react";
+import { LayoutDashboard, Handshake, Users, FlaskConical, Truck, Landmark, Sprout, FileText, Smartphone } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, useSidebar,
@@ -13,7 +13,8 @@ const items = [
   { title: "QC Inspection", url: "/qc", icon: FlaskConical },
   { title: "Logistics", url: "/logistics", icon: Truck },
   { title: "Credit", url: "/credit", icon: Landmark },
-  { title: "Spec", url: "/spec", icon: FileText },
+  { title: "Spec", url: "/spec", icon: FileText, Smartphone },
+  { title: "Field", url: "/field", icon: Smartphone },
 ] as const;
 
 export function AppSidebar() {

@@ -10,7 +10,7 @@ export interface Activity { ts: string; text: string }
 export interface Deal { id: string; code: string; buyerId: string; commodity: Commodity; spec: string; qtyMT: number; priceUsdPerMT: number; incoterm: string; port: string; deliveryDate: string; status: DealStatus; activity: Activity[] }
 export interface PurchaseContract { id: string; code: string; dealId: string; supplierId: string; qtyMT: number; priceVndPerKg: number }
 export interface QcResult { moisture: number; defects: number; foreign: number; grade: Grade; notes: string; inspector: string; date: string }
-export interface Lot { id: string; code: string; dealId: string; supplierId: string; qtyMT: number; basePriceVndPerKg: number; grade: Grade; status: LotStatus; claimsVnd: number; warehouse: string; qc?: QcResult }
+export interface Lot { id: string; code: string; dealId: string; supplierId: string; qtyMT: number; basePriceVndPerKg: number; grade: Grade; status: LotStatus; claimsVnd: number; warehouse: string; qc?: QcResult; photos?: string[] }
 export type ShipStage = "Booking" | "Stuffing" | "In transit" | "Arrived" | "Delivered";
 export const SHIP_STAGES: ShipStage[] = ["Booking", "Stuffing", "In transit", "Arrived", "Delivered"];
 export type DocKey = "CI" | "PL" | "PHYTO" | "CO" | "BL";

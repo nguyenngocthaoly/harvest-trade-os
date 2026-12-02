@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CreditRouteImport } from './routes/credit'
+import { Route as FieldRouteImport } from './routes/field'
 import { Route as LogisticsRouteImport } from './routes/logistics'
 import { Route as QcRouteImport } from './routes/qc'
 import { Route as SpecRouteImport } from './routes/spec'
@@ -26,6 +27,11 @@ const IndexRoute = IndexRouteImport.update({
 const CreditRoute = CreditRouteImport.update({
   id: '/credit',
   path: '/credit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FieldRoute = FieldRouteImport.update({
+  id: '/field',
+  path: '/field',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogisticsRoute = LogisticsRouteImport.update({
@@ -62,6 +68,7 @@ const DealsDealIdRoute = DealsDealIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/credit': typeof CreditRoute
+  '/field': typeof FieldRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
   '/spec': typeof SpecRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/credit': typeof CreditRoute
+  '/field': typeof FieldRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
   '/spec': typeof SpecRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/credit': typeof CreditRoute
+  '/field': typeof FieldRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
   '/spec': typeof SpecRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/credit'
+    | '/field'
     | '/logistics'
     | '/qc'
     | '/spec'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/credit'
+    | '/field'
     | '/logistics'
     | '/qc'
     | '/spec'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/credit'
+    | '/field'
     | '/logistics'
     | '/qc'
     | '/spec'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CreditRoute: typeof CreditRoute
+  FieldRoute: typeof FieldRoute
   LogisticsRoute: typeof LogisticsRoute
   QcRoute: typeof QcRoute
   SpecRoute: typeof SpecRoute
@@ -148,6 +161,13 @@ declare module '@tanstack/react-router' {
       path: '/credit'
       fullPath: '/credit'
       preLoaderRoute: typeof CreditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/field': {
+      id: '/field'
+      path: '/field'
+      fullPath: '/field'
+      preLoaderRoute: typeof FieldRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logistics': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CreditRoute: CreditRoute,
+  FieldRoute: FieldRoute,
   LogisticsRoute: LogisticsRoute,
   QcRoute: QcRoute,
   SpecRoute: SpecRoute,

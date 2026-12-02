@@ -61,6 +61,15 @@ function useTradeState() {
     return null;
   };
 
+  const confirmReady = (lotId: string, photos: string[]): Result => {
+    const l = lots.find((x) => x.id === lotId);
+    if (!l || l.status !== "Ready") return "Lot is not Ready";
+    if (photos.length === 0) return "At least one photo is required";
+    setLots((ls) => ls.map((x) => (x.id === lotId ? { ...x, photos } : x)));
+    log(l.dealId, `${l.code} confirmed Ready in field with ${photos.length} photo(s)`);
+    return null;
+  };
+
   const recordQc = (lotId: string, q: QcResult, failed: boolean): Result => {
     const l = lots.find((x) => x.id === lotId);
     const to = failed ? "Failed" : q.grade === "A" ? "Passed" : "Downgraded";
@@ -137,7 +146,7 @@ function useTradeState() {
     role, setRole, lang, setLang, currency, setCurrency, t, can, money,
     suppliers, buyers, purchaseContracts, deals, lots, shipments, advances,
     supplierUsed, shipmentLotTotal,
-    transitionDeal, startInspection, recordQc, addLotToShipment, updateShipment, moveShipment, toggleDoc, invoice,
+    transitionDeal, confirmReady, startInspection, recordQc, addLotToShipment, updateShipment, moveShipment, toggleDoc, invoice,
     requestAdvance, transitionAdvance,
   };
 }
