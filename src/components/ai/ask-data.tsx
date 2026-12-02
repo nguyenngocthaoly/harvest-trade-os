@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { MessageSquareText, Sparkles } from "lucide-react";
+import { MessageSquareText, Sparkles, ThumbsUp, ThumbsDown } from "lucide-react";
 import { RoleButton } from "@/components/trade/role-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,8 +21,9 @@ export function AskData() {
   const { t } = s;
   const [q, setQ] = useState(EXAMPLES[0] ?? "");
   const [a, setA] = useState<Answer | null>(null);
+  const [answeredQuestion, setAnsweredQuestion] = useState("");
   const fmt = (v: number) => (a?.parsed.metric === "margin" ? `${v.toFixed(1)}%` : a?.parsed.metric === "volume" ? `${v} MT` : s.money(v, true));
-  const decide = (d: "Approved" | "Rejected") => { if (!a || !s.can("ai.decide")) return; s.logAi("Ask Data", d, `"${q}" → ${fmt(a.total)}`); setA(null); };
+  const decide = (d: "Useful" | "Not useful") => { if (!a || !s.can("ai.feedback")) return; s.logAi("Ask Data", d, `"${answeredQuestion}" → ${fmt(a.total)}`); setA(null); };
 
   return (
     <Dialog>
@@ -32,7 +33,7 @@ export function AskData() {
         <Tabs defaultValue="ask">
           <TabsList><TabsTrigger value="ask">{t("Ask")}</TabsTrigger><TabsTrigger value="audit">{t("AI audit log")} ({s.aiAudit.length})</TabsTrigger></TabsList>
           <TabsContent value="ask" className="space-y-3">
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setA(answerQuestion(q, s.deals, s.purchaseContracts, TODAY, s.lots)); }}>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setAnsweredQuestion(q); setA(answerQuestion(q, s.deals, s.purchaseContracts, TODAY, s.lots)); }}>
               <Input aria-label={t("Question")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Biên lợi nhuận hạt điều tháng này?" />
               <Button type="submit" size="sm">{t("Ask")}</Button>
             </form>
@@ -48,13 +49,13 @@ export function AskData() {
                   </ChartContainer>
                 )}
                 <details open><summary className="cursor-pointer text-xs font-medium">SQL (read-only)</summary><pre className="mt-1 overflow-x-auto rounded bg-muted p-2 text-[11px]">{a.sql}</pre></details>
-                <div className="flex gap-1"><RoleButton permission="ai.decide" size="sm" className="h-7" onClick={() => decide("Approved")}>{t("Approve")}</RoleButton><RoleButton permission="ai.decide" size="sm" variant="outline" className="h-7" onClick={() => decide("Rejected")}>{t("Reject")}</RoleButton></div>
+                <div className="flex gap-1"><RoleButton permission="ai.feedback" size="sm" className="h-7" onClick={() => decide("Useful")}><ThumbsUp className="size-3.5" />{t("Useful")}</RoleButton><RoleButton permission="ai.feedback" size="sm" variant="outline" className="h-7" onClick={() => decide("Not useful")}><ThumbsDown className="size-3.5" />{t("Not useful")}</RoleButton></div>
               </div>
             )}
           </TabsContent>
           <TabsContent value="audit">
             <div className="max-h-80 overflow-auto"><table className="w-full text-xs"><thead className="border-b"><tr>{["Time", "Feature", "Decision", "Role", "Details"].map((h) => <th key={h} className={TH}>{t(h)}</th>)}</tr></thead>
-              <tbody>{s.aiAudit.length === 0 ? <tr><td className={TD} colSpan={5}>—</td></tr> : s.aiAudit.map((x) => <tr key={x.id} className="border-b"><td className={TD}>{x.ts}</td><td className={TD}>{x.feature}</td><td className={TD}>{x.decision}</td><td className={TD}>{x.role}</td><td className="px-3 py-1.5">{x.summary}</td></tr>)}</tbody></table></div>
+              <tbody>{s.aiAudit.length === 0 ? <tr><td className={TD} colSpan={5}>—</td></tr> : s.aiAudit.map((x) => <tr key={x.id} className="border-b"><td className={TD}>{x.ts}</td><td className={TD}>{x.feature}</td><td className={TD}>{t(x.decision)}</td><td className={TD}>{x.role}</td><td className="px-3 py-1.5">{x.summary}</td></tr>)}</tbody></table></div>
           </TabsContent>
         </Tabs>
       </DialogContent>

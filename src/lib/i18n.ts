@@ -1,5 +1,6 @@
 export type Lang = "en" | "vi";
 const vi: Record<string, string> = {
+  Useful: "Hữu ích", "Not useful": "Không hữu ích",
   "Supplier owes": "Nhà cung cấp còn nợ", Pending: "Chờ duyệt", "Management is read-only": "Ban điều hành chỉ được xem", "Allowed roles": "Vai trò được phép",
   "Ask Data": "Hỏi dữ liệu", Ask: "Hỏi", Question: "Câu hỏi", "AI audit log": "Nhật ký AI", "AI Document Reader": "AI đọc chứng từ",
   "Upload B/L or Packing List": "Tải lên vận đơn hoặc phiếu đóng gói", "AI proposal": "Đề xuất AI", "AI proposal — review before use": "Đề xuất AI — kiểm tra trước khi dùng",

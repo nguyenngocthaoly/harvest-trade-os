@@ -11,7 +11,7 @@ export { ROLES, type Role, type Perm } from "./permissions";
 
 export type Currency = "VND" | "USD";
 type Result = string | null;
-export type AiDecision = "Approved" | "Edited & approved" | "Rejected";
+export type AiDecision = "Approved" | "Edited & approved" | "Rejected" | "Useful" | "Not useful";
 export interface AiAuditEntry { id: number; ts: string; feature: "Document Reader" | "Ask Data"; decision: AiDecision; role: Role; summary: string }
 
 function useTradeState() {
@@ -143,7 +143,9 @@ function useTradeState() {
   };
 
   const logAi = (feature: AiAuditEntry["feature"], decision: AiDecision, summary: string, dealId?: string) => {
-    if (!can(feature === "Document Reader" ? "ship" : "ai.decide")) return;
+    const feedback = decision === "Useful" || decision === "Not useful";
+    if (feedback && feature !== "Ask Data") return;
+    if (!can(feature === "Document Reader" ? "ship" : feedback ? "ai.feedback" : "ai.decide")) return;
     const ts = `${seed.TODAY} ${new Date().toTimeString().slice(0, 8)}`;
     setAiAudit((xs) => [{ id: xs.length + 1, ts, feature, decision, role, summary }, ...xs]);
     if (dealId) log(dealId, `AI ${feature}: ${decision} — ${summary}`);

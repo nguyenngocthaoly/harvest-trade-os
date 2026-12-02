@@ -29,6 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Simulated AI lives in src/lib/ai-sim.ts as pure deterministic functions (no LLM); every AI output is a proposal the user approves/edits/rejects, recorded via store.logAi. Why: prototype must be testable and auditable.
+- Simulated AI lives in src/lib/ai-sim.ts as pure deterministic functions (no LLM); document proposals receive approval/edit/rejection and Ask Data answers receive usefulness feedback via store.logAi. Why: prototype must be testable and auditable.
+- Keep Ask Data feedback under a separate ai.feedback permission from AI approvals, and audit the submitted question rather than the editable input. Why: feedback must not grant trade mutation access or misattribute an answer.
 - Keep prototype action permissions in src/lib/permissions.ts, enforce them in the trade store, and use RoleButton for action controls; shared checks keep the simulated role switch and disabled-control explanations consistent.
 - All margin views and simulated AI answers use src/lib/finance.ts for lot-based costs; one calculator prevents inconsistent financial results.

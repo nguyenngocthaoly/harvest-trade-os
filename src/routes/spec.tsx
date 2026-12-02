@@ -16,7 +16,7 @@ const OBJECTS: { name: string; fields: [string, string, string][] }[] = [
   { name: "Lot", fields: [["id / code", "string", "LT-xxxx"], ["dealId", "→ Deal", ""], ["supplierId", "→ Supplier", ""], ["qtyMT", "number", ""], ["basePriceVndPerKg", "number", ""], ["grade", "A | B | C", ""], ["status", "LotStatus", ""], ["claimsVnd", "number", "Quality claims"], ["warehouse", "string", ""], ["qc", "QcResult?", "moisture, defects, foreign, grade, notes, inspector, date"]] },
   { name: "Shipment", fields: [["id / code", "string", "SH-xxxx"], ["dealId", "→ Deal", ""], ["stage", "ShipStage", ""], ["lotIds", "→ Lot[]", ""], ["blQtyMT", "number", "Quantity on B/L"], ["vessel / container / eta", "string", ""], ["docs", "CI, PL, PHYTO, CO, BL → boolean", "Checklist"], ["invoiced", "boolean", ""]] },
   { name: "Advance", fields: [["id / code", "string", "ADV-xxx"], ["supplierId", "→ Supplier", ""], ["dealId", "→ Deal", ""], ["amountVnd", "number", ""], ["status", "AdvanceStatus", ""], ["requestedAt / dueDate", "date", ""], ["purpose", "string", ""]] },
-  { name: "AiAuditEntry", fields: [["id", "number", ""], ["ts", "datetime", ""], ["feature", "enum", "Document Reader | Ask Data"], ["decision", "enum", "Approved | Edited & approved | Rejected"], ["role", "Role", "Who decided"], ["summary", "string", ""]] },
+  { name: "AiAuditEntry", fields: [["id", "number", ""], ["ts", "datetime", ""], ["feature", "enum", "Document Reader | Ask Data"], ["decision", "enum", "Approved | Edited & approved | Rejected | Useful | Not useful"], ["role", "Role", "Who decided"], ["summary", "string", ""]] },
 ];
 
 const DIAGRAMS: [string, string][] = [
@@ -66,8 +66,9 @@ const RULES: { title: string; g: string; w: string; t: string }[] = [
   { title: "Deal cost", g: "inspected and uninspected lots on a deal", w: "cost and margin are computed", t: "cost = inspected lot value after grade discounts (Failed = 0) + uninspected quantities at purchase contract prices + claims" },
   { title: "B/L tolerance", g: "a shipment with lot total T and B/L quantity Q", w: "Finance invoices it and |Q − T| / T > 0.5%", t: "invoicing is blocked" },
   { title: "Forward-only status", g: "a deal, lot or advance", w: "a status change skips a step or goes backwards", t: "it is rejected as an invalid transition" },
-  { title: "Role permissions", g: "a role (Sales, Sourcing, Credit, QC, Ops, Finance)", w: "the user acts outside their permission", t: "the control is disabled; Management is read-only; disabled action tooltips list allowed roles" },
-  { title: "AI proposals", g: "an AI Document Reader or Ask Data result", w: "a user approves, edits or rejects it", t: "nothing changes until approval, and the decision is written to the AI audit log" },
+  { title: "Role permissions", g: "a role (Sales, Sourcing, Credit, QC, Ops, Finance)", w: "the user acts outside their permission", t: "the control is disabled; Management is read-only except for Ask Data feedback; disabled action tooltips list allowed roles" },
+  { title: "AI proposals", g: "an AI Document Reader result", w: "a user approves, edits or rejects it", t: "nothing changes until approval, and the decision is written to the AI audit log" },
+  { title: "Ask Data feedback", g: "an Ask Data answer and any role, including Management", w: "the user marks it Useful or Not useful", t: "the rating, role, question, answer and time are written to the AI audit log without changing trade data" },
   { title: "Document qty flag", g: "an uploaded B/L or Packing List with quantity Q", w: "|Q − lot total| / lot total > 0.5%", t: "a red mismatch flag is shown; only BL approval updates B/L quantity and can block invoicing, while PL approval only ticks PL" },
 ];
 
