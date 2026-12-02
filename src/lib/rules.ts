@@ -62,7 +62,10 @@ export function canJoinShipment(status: LotStatus) {
 }
 
 /** Advances that still consume a supplier's credit line. */
-export const OUTSTANDING: AdvanceStatus[] = ["Approved", "Disbursed", "Overdue"];
+export const OUTSTANDING: AdvanceStatus[] = ["Requested", "Approved", "Disbursed", "Overdue"];
+export function creditPending(advances: { amountVnd: number; status: AdvanceStatus }[]) {
+  return advances.filter((a) => a.status === "Requested").reduce((sum, a) => sum + a.amountVnd, 0);
+}
 export function creditUsed(advances: { amountVnd: number; status: AdvanceStatus }[]) {
   return advances.filter((a) => OUTSTANDING.includes(a.status)).reduce((s, a) => s + a.amountVnd, 0);
 }

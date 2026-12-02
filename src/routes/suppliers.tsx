@@ -31,7 +31,7 @@ function Suppliers() {
                     <td className={`${TD} num`}>{x.otif}%</td>
                     <td className={`${TD} num`}>{money(x.creditLimitVnd)}</td>
                     <td className={`${TD} num`}>{money(used)}</td>
-                    <td className={`${TD} num font-medium`}>{money(x.creditLimitVnd - used)}</td>
+                    <td className={`${TD} num font-medium`}>{money(x.creditLimitVnd - used)}<div className="text-xs font-normal text-muted-foreground">{t("Pending")}: {money(s.supplierPending(x.id))}</div></td>
                     <td className={TD}>
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted"><div className={`h-full ${pct > 75 ? "bg-destructive" : pct > 50 ? "bg-warning" : "bg-primary"}`} style={{ width: `${Math.min(pct, 100)}%` }} /></div>

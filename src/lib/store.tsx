@@ -3,24 +3,19 @@ import * as seed from "./data";
 import type { Advance, Deal, DocKey, Lot, QcResult, Shipment, ShipStage } from "./data";
 import {
   canInvoice, canJoinShipment, canTransitionAdvance, canTransitionDeal, canTransitionLot,
-  checkAdvanceAgainstLimit, creditUsed, type AdvanceStatus, type DealStatus,
+  checkAdvanceAgainstLimit, creditPending, creditUsed, type AdvanceStatus, type DealStatus,
 } from "./rules";
 import { translate, type Lang } from "./i18n";
+import { canAct, DEFAULT_ROLE, PERMS, type Perm, type Role } from "./permissions";
+export { ROLES, type Role, type Perm } from "./permissions";
 
-export type Role = "Sales" | "Sourcing" | "Credit" | "QC" | "Ops" | "Finance" | "Management";
-export const ROLES: Role[] = ["Sales", "Sourcing", "Credit", "QC", "Ops", "Finance", "Management"];
-export type Perm = "deal" | "advance.request" | "advance.approve" | "advance.finance" | "qc" | "ship" | "invoice";
-const PERMS: Record<Perm, Role[]> = {
-  deal: ["Sales"], "advance.request": ["Sourcing"], "advance.approve": ["Credit"],
-  "advance.finance": ["Finance", "Credit"], qc: ["QC"], ship: ["Ops"], invoice: ["Finance"],
-};
 export type Currency = "VND" | "USD";
 type Result = string | null;
 export type AiDecision = "Approved" | "Edited & approved" | "Rejected";
 export interface AiAuditEntry { id: number; ts: string; feature: "Document Reader" | "Ask Data"; decision: AiDecision; role: Role; summary: string }
 
 function useTradeState() {
-  const [role, setRole] = useState<Role>("Management");
+  const [role, setRole] = useState<Role>(DEFAULT_ROLE);
   const [lang, setLang] = useState<Lang>("en");
   const [currency, setCurrency] = useState<Currency>("VND");
   const [deals, setDeals] = useState<Deal[]>(seed.deals);
@@ -31,7 +26,8 @@ function useTradeState() {
   const { suppliers, buyers, purchaseContracts } = seed;
 
   const t = useCallback((k: string) => translate(lang, k), [lang]);
-  const can = useCallback((p: Perm) => role === "Management" || PERMS[p].includes(role), [role]);
+  const can = useCallback((p: Perm) => canAct(role, p), [role]);
+  const permissionHint = (p: Perm) => `${role === "Management" ? `${t("Management is read-only")}. ` : ""}${t("Allowed roles")}: ${PERMS[p].map(t).join(", ")}`;
   const money = useCallback((vnd: number, compact = false) => {
     const v = currency === "VND" ? vnd : vnd / seed.FX_VND_PER_USD;
     return new Intl.NumberFormat(currency === "VND" ? "vi-VN" : "en-US", {
@@ -44,8 +40,10 @@ function useTradeState() {
     setDeals((ds) => ds.map((d) => (d.id === dealId ? { ...d, activity: [...d.activity, { ts: seed.TODAY, text: `${text} (${role})` }] } : d)));
 
   const supplierUsed = (supplierId: string, list = advances) => creditUsed(list.filter((a) => a.supplierId === supplierId));
+  const supplierPending = (supplierId: string) => creditPending(advances.filter((a) => a.supplierId === supplierId));
 
   const transitionDeal = (id: string, to: DealStatus): Result => {
+    if (!can("deal")) return permissionHint("deal");
     const d = deals.find((x) => x.id === id);
     if (!d || !canTransitionDeal(d.status, to)) return "Invalid transition";
     setDeals((ds) => ds.map((x) => (x.id === id ? { ...x, status: to } : x)));
@@ -54,6 +52,7 @@ function useTradeState() {
   };
 
   const startInspection = (lotId: string): Result => {
+    if (!can("qc")) return permissionHint("qc");
     const l = lots.find((x) => x.id === lotId);
     if (!l || !canTransitionLot(l.status, "Inspecting")) return "Invalid transition";
     setLots((ls) => ls.map((x) => (x.id === lotId ? { ...x, status: "Inspecting" } : x)));
@@ -62,6 +61,7 @@ function useTradeState() {
   };
 
   const confirmReady = (lotId: string, photos: string[]): Result => {
+    if (!can("ready")) return permissionHint("ready");
     const l = lots.find((x) => x.id === lotId);
     if (!l || l.status !== "Ready") return "Lot is not Ready";
     if (photos.length === 0) return "At least one photo is required";
@@ -71,6 +71,7 @@ function useTradeState() {
   };
 
   const recordQc = (lotId: string, q: QcResult, failed: boolean): Result => {
+    if (!can("qc")) return permissionHint("qc");
     const l = lots.find((x) => x.id === lotId);
     const to = failed ? "Failed" : q.grade === "A" ? "Passed" : "Downgraded";
     if (!l || !canTransitionLot(l.status, to)) return "Invalid transition";
@@ -80,6 +81,7 @@ function useTradeState() {
   };
 
   const addLotToShipment = (shipId: string, lotId: string): Result => {
+    if (!can("ship")) return permissionHint("ship");
     const l = lots.find((x) => x.id === lotId);
     const s = shipments.find((x) => x.id === shipId);
     if (!l || !s) return "Not found";
@@ -92,17 +94,19 @@ function useTradeState() {
   };
 
   const updateShipment = (shipId: string, patch: Partial<Pick<Shipment, "stage" | "blQtyMT">>) =>
-    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, ...patch } : x)));
+    can("ship") && setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, ...patch } : x)));
   const moveShipment = (shipId: string, stage: ShipStage) => {
+    if (!can("ship")) return;
     const s = shipments.find((x) => x.id === shipId);
     updateShipment(shipId, { stage });
     if (s) log(s.dealId, `${s.code} → ${stage}`);
   };
   const toggleDoc = (shipId: string, doc: DocKey) =>
-    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, docs: { ...x.docs, [doc]: !x.docs[doc] } } : x)));
+    can("ship") && setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, docs: { ...x.docs, [doc]: !x.docs[doc] } } : x)));
 
   const shipmentLotTotal = (s: Shipment) => lots.filter((l) => s.lotIds.includes(l.id)).reduce((a, l) => a + l.qtyMT, 0);
   const invoice = (shipId: string): Result => {
+    if (!can("invoice")) return permissionHint("invoice");
     const s = shipments.find((x) => x.id === shipId);
     if (!s) return "Not found";
     if (!canInvoice(s.blQtyMT, shipmentLotTotal(s))) return "B/L quantity differs from lot total by more than 0.5%";
@@ -112,6 +116,7 @@ function useTradeState() {
   };
 
   const requestAdvance = (a: { supplierId: string; dealId: string; amountVnd: number; dueDate: string; purpose: string }): Result => {
+    if (!can("advance.request")) return permissionHint("advance.request");
     const sup = suppliers.find((x) => x.id === a.supplierId);
     if (!sup) return "Supplier not found";
     const err = checkAdvanceAgainstLimit(a.amountVnd, sup.creditLimitVnd, supplierUsed(a.supplierId));
@@ -123,11 +128,13 @@ function useTradeState() {
   };
 
   const transitionAdvance = (id: string, to: AdvanceStatus): Result => {
+    const permission = to === "Approved" ? "advance.approve" : "advance.finance";
+    if (!can(permission)) return permissionHint(permission);
     const a = advances.find((x) => x.id === id);
     if (!a || !canTransitionAdvance(a.status, to)) return "Invalid transition";
     if (to === "Approved") {
       const sup = suppliers.find((x) => x.id === a.supplierId);
-      const err = sup ? checkAdvanceAgainstLimit(a.amountVnd, sup.creditLimitVnd, supplierUsed(a.supplierId)) : "Supplier not found";
+      const err = sup ? checkAdvanceAgainstLimit(a.amountVnd, sup.creditLimitVnd, supplierUsed(a.supplierId, advances.filter((x) => x.id !== id))) : "Supplier not found";
       if (err) return err;
     }
     setAdvances((as) => as.map((x) => (x.id === id ? { ...x, status: to } : x)));
@@ -136,6 +143,7 @@ function useTradeState() {
   };
 
   const logAi = (feature: AiAuditEntry["feature"], decision: AiDecision, summary: string, dealId?: string) => {
+    if (!can(feature === "Document Reader" ? "ship" : "ai.decide")) return;
     const ts = `${seed.TODAY} ${new Date().toTimeString().slice(0, 8)}`;
     setAiAudit((xs) => [{ id: xs.length + 1, ts, feature, decision, role, summary }, ...xs]);
     if (dealId) log(dealId, `AI ${feature}: ${decision} — ${summary}`);
@@ -143,9 +151,9 @@ function useTradeState() {
 
   return {
     aiAudit, logAi,
-    role, setRole, lang, setLang, currency, setCurrency, t, can, money,
+    role, setRole, lang, setLang, currency, setCurrency, t, can, permissionHint, money,
     suppliers, buyers, purchaseContracts, deals, lots, shipments, advances,
-    supplierUsed, shipmentLotTotal,
+    supplierUsed, supplierPending, shipmentLotTotal,
     transitionDeal, confirmReady, startInspection, recordQc, addLotToShipment, updateShipment, moveShipment, toggleDoc, invoice,
     requestAdvance, transitionAdvance,
   };

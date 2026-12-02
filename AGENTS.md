@@ -30,3 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Simulated AI lives in src/lib/ai-sim.ts as pure deterministic functions (no LLM); every AI output is a proposal the user approves/edits/rejects, recorded via store.logAi. Why: prototype must be testable and auditable.
+- Keep prototype action permissions in src/lib/permissions.ts, enforce them in the trade store, and use RoleButton for action controls; shared checks keep the simulated role switch and disabled-control explanations consistent.
+- All margin views and simulated AI answers use src/lib/finance.ts for lot-based costs; one calculator prevents inconsistent financial results.

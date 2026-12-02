@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Camera, ClipboardCheck, Wallet } from "lucide-react";
 import { useTrade } from "@/lib/store";
-import { Button } from "@/components/ui/button";
+import { RoleButton as Button } from "@/components/trade/role-button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/trade/status-badge";
 import { TODAY } from "@/lib/data";
@@ -38,7 +38,7 @@ function Lots() {
   const s = useTrade();
   const [photos, setPhotos] = useState<Record<string, string[]>>({});
   const lots = s.lots.filter((l) => l.status === "Ready");
-  const ok = s.can("qc") || s.can("advance.request");
+  const ok = s.can("ready");
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">Chụp ảnh lô hàng và xác nhận sẵn sàng để kiểm định.</p>
@@ -59,7 +59,7 @@ function Lots() {
                     onChange={(e) => { const fs = Array.from(e.target.files ?? []).map((f) => URL.createObjectURL(f)); setPhotos((p) => ({ ...p, [l.id]: [...ps, ...fs] })); e.target.value = ""; }} />
                 </label>
                 {ps.length > 0 && <div className="flex gap-1">{ps.map((u) => <img key={u} src={u} alt="" className="size-14 rounded object-cover" />)}</div>}
-                <Button className="h-11 w-full" disabled={!ok || ps.length === 0} onClick={() => notify(s.confirmReady(l.id, ps) && "Cần ít nhất một ảnh", `${l.code}: đã xác nhận sẵn sàng`)}>Xác nhận Sẵn sàng</Button>
+                <Button className="h-11 w-full" permission="ready" disabled={ps.length === 0} onClick={() => notify(s.confirmReady(l.id, ps), `${l.code}: đã xác nhận sẵn sàng`)}>Xác nhận Sẵn sàng</Button>
               </div>
             )}
           </div>
@@ -81,18 +81,18 @@ function Qc() {
       <label className="block text-sm">Chọn lô<select className="mt-1 block h-11 w-full rounded-md border bg-background px-2" value={sel} onChange={(e) => setSel(e.target.value)}>
         {lots.map((l) => <option key={l.id} value={l.id}>{l.code} · {STATUS_VI[l.status]}</option>)}</select></label>
       {lot && <div className="flex items-center gap-2"><StatusBadge status={lot.status} /><span className="text-xs text-muted-foreground">{lot.qtyMT} tấn · {lot.warehouse}</span></div>}
-      {lot?.status === "Ready" && <Button className="h-11 w-full" disabled={!can} onClick={() => notify(s.startInspection(lot.id) && "Không thể bắt đầu", `${lot.code}: bắt đầu kiểm định`)}>Bắt đầu kiểm định</Button>}
+      {lot?.status === "Ready" && <Button className="h-11 w-full" permission="qc" onClick={() => notify(s.startInspection(lot.id), `${lot.code}: bắt đầu kiểm định`)}>Bắt đầu kiểm định</Button>}
       {lot?.status === "Inspecting" && (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault();
-          if (notify(s.recordQc(lot.id, { moisture: +f.moisture, defects: +f.defects, foreign: +f.foreign, grade: f.grade, notes: f.notes, inspector: s.role, date: TODAY }, f.failed) && "Không thể ghi kết quả", `${lot.code}: đã ghi kết quả`)) setF({ moisture: "", defects: "", foreign: "", grade: "A", failed: false, notes: "" }); }}>
+          if (notify(s.recordQc(lot.id, { moisture: +f.moisture, defects: +f.defects, foreign: +f.foreign, grade: f.grade, notes: f.notes, inspector: s.role, date: TODAY }, f.failed), `${lot.code}: đã ghi kết quả`)) setF({ moisture: "", defects: "", foreign: "", grade: "A", failed: false, notes: "" }); }}>
           {([["moisture", "Độ ẩm %"], ["defects", "Tỷ lệ lỗi %"], ["foreign", "Tạp chất %"]] as const).map(([k, lb]) => <label key={k} className="block text-sm">{lb}<Input required inputMode="decimal" type="number" step="0.1" className="h-11" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>)}
-          <div className="text-sm">Hạng<div className="mt-1 grid grid-cols-3 gap-1">{(["A", "B", "C"] as Grade[]).map((g) => <Button key={g} type="button" variant={f.grade === g ? "default" : "outline"} className="h-11" onClick={() => setF({ ...f, grade: g })}>{g}{g === "B" ? " (−5%)" : g === "C" ? " (−12%)" : ""}</Button>)}</div></div>
+          <div className="text-sm">Hạng<div className="mt-1 grid grid-cols-3 gap-1">{(["A", "B", "C"] as Grade[]).map((g) => <Button permission="qc" key={g} type="button" variant={f.grade === g ? "default" : "outline"} className="h-11" onClick={() => setF({ ...f, grade: g })}>{g}{g === "B" ? " (−5%)" : g === "C" ? " (−12%)" : ""}</Button>)}</div></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-5" checked={f.failed} onChange={(e) => setF({ ...f, failed: e.target.checked })} />Không đạt</label>
           <label className="block text-sm">Ghi chú<Input className="h-11" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
-          <Button type="submit" className="h-11 w-full" disabled={!can}>Ghi kết quả</Button>
+          <Button type="submit" className="h-11 w-full" permission="qc">Ghi kết quả</Button>
         </form>
       )}
-      {!can && <p className="text-xs text-muted-foreground">Chỉ vai trò QC hoặc Quản lý được ghi kết quả.</p>}
+      {!can && <p className="text-xs text-muted-foreground">Chỉ vai trò QC được ghi kết quả.</p>}
     </div>
   );
 }
@@ -108,7 +108,7 @@ function Advances() {
           <div key={sup.id} data-testid="field-adv" className="rounded-lg border bg-card p-3">
             <b className="text-sm">{sup.name}</b>
             <div className="mt-1 h-2 overflow-hidden rounded bg-muted"><div className="h-full bg-primary" style={{ width: `${Math.min(100, (used / sup.creditLimitVnd) * 100)}%` }} /></div>
-            <dl className="num mt-1 grid grid-cols-3 text-xs"><div><dt className="text-muted-foreground">Hạn mức</dt><dd>{vnd(sup.creditLimitVnd)}</dd></div><div><dt className="text-muted-foreground">Đã dùng</dt><dd>{vnd(used)}</dd></div><div><dt className="text-muted-foreground">Còn lại</dt><dd className="font-semibold">{vnd(sup.creditLimitVnd - used)}</dd></div></dl>
+            <dl className="num mt-1 grid grid-cols-3 text-xs"><div><dt className="text-muted-foreground">Hạn mức</dt><dd>{vnd(sup.creditLimitVnd)}</dd></div><div><dt className="text-muted-foreground">Đã dùng</dt><dd>{vnd(used)}</dd></div><div><dt className="text-muted-foreground">Còn lại</dt><dd className="font-semibold">{vnd(sup.creditLimitVnd - used)}<div className="font-normal text-muted-foreground">Chờ duyệt: {vnd(s.supplierPending(sup.id))}</div></dd></div></dl>
             {mine.map((a) => <p key={a.id} className={`mt-1 text-xs ${a.status === "Overdue" ? "text-destructive" : ""}`}>{a.code} · {vnd(a.amountVnd)} · {STATUS_VI[a.status]} · hạn {a.dueDate}</p>)}
           </div>
         );

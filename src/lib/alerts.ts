@@ -14,7 +14,7 @@ export function computeAlerts(p: {
   for (const s of p.shipments) {
     const total = p.lotTotal(s);
     if (s.blQtyMT > 0 && total > 0 && blVariance(s.blQtyMT, total) > BL_TOLERANCE)
-      out.push({ level: "critical", title: `Shortfall on ${s.code}`, detail: `B/L ${s.blQtyMT} MT vs lots ${total} MT (${((s.blQtyMT - total) / total * 100).toFixed(1)}%) — invoicing blocked`, link: { to: "/logistics" } });
+      out.push({ level: "critical", title: `B/L quantity mismatch · ${s.code}`, detail: `B/L ${s.blQtyMT} MT vs lots ${total} MT (${((s.blQtyMT - total) / total * 100).toFixed(1)}%) — invoicing blocked`, link: { to: "/logistics" } });
   }
   for (const l of p.lots.filter((x) => x.status === "Downgraded"))
     out.push({ level: "warning", title: `Lot ${l.code} downgraded to grade ${l.grade}`, detail: `${sup(l.supplierId)} · ${l.qc?.notes ?? ""}`, link: { to: "/qc" } });

@@ -18,7 +18,7 @@ function Dashboard() {
   const live = s.deals.filter((d) => d.status !== "Draft");
   const volume = live.reduce((a, d) => a + d.qtyMT, 0);
   const rev = live.reduce((a, d) => a + dealRevenueVnd(d), 0);
-  const cost = live.reduce((a, d) => a + dealCostVnd(d, s.purchaseContracts), 0);
+  const cost = live.reduce((a, d) => a + dealCostVnd(d, s.purchaseContracts, s.lots), 0);
   const margin = rev ? ((rev - cost) / rev) * 100 : 0;
   const otif = s.suppliers.reduce((a, x) => a + x.otif, 0) / s.suppliers.length;
   const limit = s.suppliers.reduce((a, x) => a + x.creditLimitVnd, 0);

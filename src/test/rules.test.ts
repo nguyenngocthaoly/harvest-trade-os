@@ -9,11 +9,11 @@ describe("trade rules", () => {
     expect(checkAdvanceAgainstLimit(300, 1000, 800)).not.toBeNull();
     expect(checkAdvanceAgainstLimit(200, 1000, 800)).toBeNull();
   });
-  it("counts only outstanding advances as used credit", () => {
+  it("reserves Requested advances in used credit", () => {
     expect(creditUsed([
       { amountVnd: 100, status: "Disbursed" }, { amountVnd: 50, status: "Recovered" },
       { amountVnd: 30, status: "Requested" }, { amountVnd: 20, status: "Overdue" },
-    ])).toBe(120);
+    ])).toBe(150);
   });
   it("only Passed or Downgraded lots join shipments", () => {
     expect(canJoinShipment("Passed")).toBe(true);

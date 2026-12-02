@@ -22,7 +22,7 @@ function Deals() {
             <thead className="border-b"><tr>{["Deal", "Buyer", "Commodity", "Qty", "Price", "Revenue", "Margin %", "Delivery", "Status"].map((h) => <th key={h} className={TH}>{t(h)}</th>)}</tr></thead>
             <tbody>
               {s.deals.map((d) => {
-                const r = dealRevenueVnd(d), c = dealCostVnd(d, s.purchaseContracts);
+                const r = dealRevenueVnd(d), c = dealCostVnd(d, s.purchaseContracts, s.lots);
                 return (
                   <tr key={d.id} className="border-b last:border-0 hover:bg-muted/50">
                     <td className={TD}><Link to="/deals/$dealId" params={{ dealId: d.id }} className="font-medium text-primary hover:underline">{d.code}</Link></td>
@@ -31,7 +31,7 @@ function Deals() {
                     <td className={`${TD} num`}>{d.qtyMT} MT</td>
                     <td className={`${TD} num`}>${d.priceUsdPerMT.toLocaleString()}/MT {d.incoterm}</td>
                     <td className={`${TD} num`}>{money(r, true)}</td>
-                    <td className={`${TD} num`}>{c ? (((r - c) / r) * 100).toFixed(1) + "%" : "—"}</td>
+                    <td className={`${TD} num`}>{r ? (((r - c) / r) * 100).toFixed(1) + "%" : "—"}</td>
                     <td className={`${TD} num`}>{d.deliveryDate}</td>
                     <td className={TD}><StatusBadge status={d.status} /></td>
                   </tr>

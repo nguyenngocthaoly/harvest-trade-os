@@ -1,5 +1,6 @@
 // Simulated AI (no LLM). Deterministic, pure helpers so proposals are testable.
-import { FX_VND_PER_USD, type Commodity, type Deal, type PurchaseContract, type Shipment } from "./data";
+import { FX_VND_PER_USD, type Commodity, type Deal, type Lot, type PurchaseContract, type Shipment } from "./data";
+import { dealCostVnd } from "./finance";
 import { blVariance, BL_TOLERANCE } from "./rules";
 
 export type AiDocType = "BL" | "PL";
@@ -12,6 +13,10 @@ export function extractDocument(fileName: string, sh: Shipment): DocProposal {
   const m = n.match(/(\d+(?:[.,]\d+)?)\s*MT/);
   const qtyMT = m?.[1] ? parseFloat(m[1].replace(",", ".")) : sh.blQtyMT;
   return { docType, docNo: `${docType === "BL" ? "MAEU" : "PL"}-${sh.code.replace(/\D/g, "")}`, vessel: sh.vessel, container: sh.container, qtyMT, confidence: m ? 0.97 : 0.82 };
+}
+
+export function documentQuantityPatch(p: DocProposal): Partial<Pick<Shipment, "blQtyMT">> {
+  return p.docType === "BL" ? { blQtyMT: p.qtyMT } : {};
 }
 
 export function qtyFlag(docQtyMT: number, lotTotalMT: number) {
@@ -31,13 +36,13 @@ export function parseQuestion(q: string): Parsed {
 }
 
 export interface Answer { parsed: Parsed; rows: { label: string; value: number }[]; total: number; sql: string }
-export function answerQuestion(q: string, deals: Deal[], pcs: PurchaseContract[], today: string): Answer {
+export function answerQuestion(q: string, deals: Deal[], pcs: PurchaseContract[], today: string, lots: Lot[]): Answer {
   const parsed = parseQuestion(q);
   const month = today.slice(0, 7);
   const ds = deals.filter((d) => d.status !== "Draft" && (!parsed.commodity || d.commodity === parsed.commodity) && (!parsed.thisMonth || d.deliveryDate.startsWith(month)));
   const calc = (d: Deal) => {
     const rev = d.qtyMT * d.priceUsdPerMT * FX_VND_PER_USD;
-    const cost = pcs.filter((p) => p.dealId === d.id).reduce((a, p) => a + p.qtyMT * 1000 * p.priceVndPerKg, 0);
+    const cost = dealCostVnd(d, pcs, lots);
     return { rev, cost };
   };
   const rows = ds.map((d) => { const { rev, cost } = calc(d); return { label: d.code, value: parsed.metric === "revenue" ? rev : parsed.metric === "volume" ? d.qtyMT : rev ? ((rev - cost) / rev) * 100 : 0 }; });
@@ -46,8 +51,24 @@ export function answerQuestion(q: string, deals: Deal[], pcs: PurchaseContract[]
   const where = [`d.status <> 'Draft'`, parsed.commodity && `d.commodity = '${parsed.commodity}'`, parsed.thisMonth && `to_char(d.delivery_date, 'YYYY-MM') = '${month}'`].filter(Boolean).join("\n  AND ");
   const sel = parsed.metric === "volume" ? "SUM(d.qty_mt) AS volume_mt"
     : parsed.metric === "revenue" ? `SUM(d.qty_mt * d.price_usd_per_mt * ${FX_VND_PER_USD}) AS revenue_vnd`
-    : `100.0 * (SUM(d.qty_mt * d.price_usd_per_mt * ${FX_VND_PER_USD}) - SUM(pc.cost_vnd))\n       / NULLIF(SUM(d.qty_mt * d.price_usd_per_mt * ${FX_VND_PER_USD}), 0) AS margin_pct`;
-  const join = parsed.metric === "margin" ? `\nLEFT JOIN (SELECT deal_id, SUM(qty_mt * 1000 * price_vnd_per_kg) AS cost_vnd\n           FROM purchase_contracts GROUP BY deal_id) pc ON pc.deal_id = d.id` : "";
+    : `100.0 * (SUM(d.qty_mt * d.price_usd_per_mt * ${FX_VND_PER_USD}) - SUM(COALESCE(lc.cost_vnd, pc.cost_vnd, 0)))\n       / NULLIF(SUM(d.qty_mt * d.price_usd_per_mt * ${FX_VND_PER_USD}), 0) AS margin_pct`;
+  const join = parsed.metric === "margin" ? `
+LEFT JOIN (
+  SELECT l.deal_id, SUM(
+    CASE WHEN l.status = 'Failed' THEN 0
+         WHEN l.status IN ('Ready', 'Inspecting') THEN l.qty_mt * 1000 * COALESCE(cp.price_vnd_per_kg, l.base_price_vnd_per_kg)
+         ELSE ROUND(l.qty_mt * 1000 * l.base_price_vnd_per_kg *
+              CASE l.grade WHEN 'B' THEN 0.95 WHEN 'C' THEN 0.88 ELSE 1 END)
+    END + l.claims_vnd) AS cost_vnd
+  FROM lots l
+  LEFT JOIN (SELECT deal_id, supplier_id,
+    SUM(qty_mt * price_vnd_per_kg) / NULLIF(SUM(qty_mt), 0) AS price_vnd_per_kg
+    FROM purchase_contracts GROUP BY deal_id, supplier_id) cp
+    ON cp.deal_id = l.deal_id AND cp.supplier_id = l.supplier_id
+  GROUP BY l.deal_id
+) lc ON lc.deal_id = d.id
+LEFT JOIN (SELECT deal_id, SUM(qty_mt * 1000 * price_vnd_per_kg) AS cost_vnd
+           FROM purchase_contracts GROUP BY deal_id) pc ON pc.deal_id = d.id` : "";
   const sql = `-- read-only\nSELECT d.code, ${sel}\nFROM deals d${join}\nWHERE ${where}\nGROUP BY ROLLUP (d.code);`;
   return { parsed, rows, total, sql };
 }

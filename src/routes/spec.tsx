@@ -56,18 +56,19 @@ const DIAGRAMS: [string, string][] = [
 ];
 
 const RULES: { title: string; g: string; w: string; t: string }[] = [
-  { title: "Credit limit", g: "a supplier with credit limit L and outstanding advances U (Approved, Disbursed, Overdue)", w: "an advance of amount A is requested or approved and A > L − U", t: "the action is blocked with \"Exceeds available credit limit\"" },
+  { title: "Credit limit", g: "a supplier with credit limit L and reserved and outstanding advances U (Requested, Approved, Disbursed, Overdue), excluding the request being approved", w: "an advance of amount A is requested or approved and A > L − U", t: "the action is blocked with \"Exceeds available credit limit\"" },
   { title: "Positive advance", g: "any supplier", w: "an advance of amount ≤ 0 is requested", t: "it is rejected with \"Amount must be positive\"" },
   { title: "Shipment eligibility", g: "a lot with status other than Passed or Downgraded", w: "Ops adds it to a shipment", t: "it is blocked; Passed/Downgraded lots join and become Shipped" },
   { title: "Same deal", g: "a lot and a shipment of different deals", w: "the lot is added to the shipment", t: "it is blocked with \"Lot belongs to another deal\"" },
   { title: "Downgrade pricing", g: "a lot with base price P", w: "QC grades it B or C", t: "its unit price is P × 0.95 (B) or P × 0.88 (C); grade A keeps P" },
   { title: "Failed lot value", g: "a lot with status Failed", w: "its value is computed", t: "the value is 0" },
-  { title: "Supplier payment", g: "lots, disbursed/overdue advances and claims for a supplier on a deal", w: "settlement is computed", t: "payment = lot value − advances − claims" },
+  { title: "Supplier payment", g: "Passed, Downgraded or Shipped lots, disbursed/overdue advances and eligible-lot claims for a supplier on a deal", w: "settlement is computed", t: "payment = lot value − advances − claims; negative payment is shown as Supplier owes" },
+  { title: "Deal cost", g: "inspected and uninspected lots on a deal", w: "cost and margin are computed", t: "cost = inspected lot value after grade discounts (Failed = 0) + uninspected quantities at purchase contract prices + claims" },
   { title: "B/L tolerance", g: "a shipment with lot total T and B/L quantity Q", w: "Finance invoices it and |Q − T| / T > 0.5%", t: "invoicing is blocked" },
   { title: "Forward-only status", g: "a deal, lot or advance", w: "a status change skips a step or goes backwards", t: "it is rejected as an invalid transition" },
-  { title: "Role permissions", g: "a role (Sales, Sourcing, Credit, QC, Ops, Finance)", w: "the user acts outside their permission", t: "the control is disabled; Management can do everything" },
+  { title: "Role permissions", g: "a role (Sales, Sourcing, Credit, QC, Ops, Finance)", w: "the user acts outside their permission", t: "the control is disabled; Management is read-only; disabled action tooltips list allowed roles" },
   { title: "AI proposals", g: "an AI Document Reader or Ask Data result", w: "a user approves, edits or rejects it", t: "nothing changes until approval, and the decision is written to the AI audit log" },
-  { title: "Document qty flag", g: "an uploaded B/L or Packing List with quantity Q", w: "|Q − lot total| / lot total > 0.5%", t: "a red mismatch flag is shown and invoicing stays blocked" },
+  { title: "Document qty flag", g: "an uploaded B/L or Packing List with quantity Q", w: "|Q − lot total| / lot total > 0.5%", t: "a red mismatch flag is shown; only BL approval updates B/L quantity and can block invoicing, while PL approval only ticks PL" },
 ];
 
 function Spec() {

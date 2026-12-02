@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { MessageSquareText, Sparkles } from "lucide-react";
+import { RoleButton } from "@/components/trade/role-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -18,10 +19,10 @@ const METRIC_VI = { margin: "Biên lợi nhuận", revenue: "Doanh thu", volume:
 export function AskData() {
   const s = useTrade();
   const { t } = s;
-  const [q, setQ] = useState(EXAMPLES[0]!);
+  const [q, setQ] = useState(EXAMPLES[0] ?? "");
   const [a, setA] = useState<Answer | null>(null);
   const fmt = (v: number) => (a?.parsed.metric === "margin" ? `${v.toFixed(1)}%` : a?.parsed.metric === "volume" ? `${v} MT` : s.money(v, true));
-  const decide = (d: "Approved" | "Rejected") => { if (!a) return; s.logAi("Ask Data", d, `"${q}" → ${fmt(a.total)}`); setA(null); };
+  const decide = (d: "Approved" | "Rejected") => { if (!a || !s.can("ai.decide")) return; s.logAi("Ask Data", d, `"${q}" → ${fmt(a.total)}`); setA(null); };
 
   return (
     <Dialog>
@@ -31,7 +32,7 @@ export function AskData() {
         <Tabs defaultValue="ask">
           <TabsList><TabsTrigger value="ask">{t("Ask")}</TabsTrigger><TabsTrigger value="audit">{t("AI audit log")} ({s.aiAudit.length})</TabsTrigger></TabsList>
           <TabsContent value="ask" className="space-y-3">
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setA(answerQuestion(q, s.deals, s.purchaseContracts, TODAY)); }}>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setA(answerQuestion(q, s.deals, s.purchaseContracts, TODAY, s.lots)); }}>
               <Input aria-label={t("Question")} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Biên lợi nhuận hạt điều tháng này?" />
               <Button type="submit" size="sm">{t("Ask")}</Button>
             </form>
@@ -47,7 +48,7 @@ export function AskData() {
                   </ChartContainer>
                 )}
                 <details open><summary className="cursor-pointer text-xs font-medium">SQL (read-only)</summary><pre className="mt-1 overflow-x-auto rounded bg-muted p-2 text-[11px]">{a.sql}</pre></details>
-                <div className="flex gap-1"><Button size="sm" className="h-7" onClick={() => decide("Approved")}>{t("Approve")}</Button><Button size="sm" variant="outline" className="h-7" onClick={() => decide("Rejected")}>{t("Reject")}</Button></div>
+                <div className="flex gap-1"><RoleButton permission="ai.decide" size="sm" className="h-7" onClick={() => decide("Approved")}>{t("Approve")}</RoleButton><RoleButton permission="ai.decide" size="sm" variant="outline" className="h-7" onClick={() => decide("Rejected")}>{t("Reject")}</RoleButton></div>
               </div>
             )}
           </TabsContent>
