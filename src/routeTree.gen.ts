@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CreditRouteImport } from './routes/credit'
 import { Route as LogisticsRouteImport } from './routes/logistics'
 import { Route as QcRouteImport } from './routes/qc'
+import { Route as SpecRouteImport } from './routes/spec'
 import { Route as SuppliersRouteImport } from './routes/suppliers'
 import { Route as DealsIndexRouteImport } from './routes/deals.index'
 import { Route as DealsDealIdRouteImport } from './routes/deals.$dealId'
@@ -37,6 +38,11 @@ const QcRoute = QcRouteImport.update({
   path: '/qc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpecRoute = SpecRouteImport.update({
+  id: '/spec',
+  path: '/spec',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuppliersRoute = SuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/credit': typeof CreditRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
+  '/spec': typeof SpecRoute
   '/suppliers': typeof SuppliersRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/': typeof DealsIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/credit': typeof CreditRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
+  '/spec': typeof SpecRoute
   '/suppliers': typeof SuppliersRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals': typeof DealsIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/credit': typeof CreditRoute
   '/logistics': typeof LogisticsRoute
   '/qc': typeof QcRoute
+  '/spec': typeof SpecRoute
   '/suppliers': typeof SuppliersRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/': typeof DealsIndexRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/logistics'
     | '/qc'
+    | '/spec'
     | '/suppliers'
     | '/deals/$dealId'
     | '/deals/'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/logistics'
     | '/qc'
+    | '/spec'
     | '/suppliers'
     | '/deals/$dealId'
     | '/deals'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/credit'
     | '/logistics'
     | '/qc'
+    | '/spec'
     | '/suppliers'
     | '/deals/$dealId'
     | '/deals/'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   CreditRoute: typeof CreditRoute
   LogisticsRoute: typeof LogisticsRoute
   QcRoute: typeof QcRoute
+  SpecRoute: typeof SpecRoute
   SuppliersRoute: typeof SuppliersRoute
   DealsDealIdRoute: typeof DealsDealIdRoute
   DealsIndexRoute: typeof DealsIndexRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spec': {
+      id: '/spec'
+      path: '/spec'
+      fullPath: '/spec'
+      preLoaderRoute: typeof SpecRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/suppliers': {
       id: '/suppliers'
       path: '/suppliers'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreditRoute: CreditRoute,
   LogisticsRoute: LogisticsRoute,
   QcRoute: QcRoute,
+  SpecRoute: SpecRoute,
   SuppliersRoute: SuppliersRoute,
   DealsDealIdRoute: DealsDealIdRoute,
   DealsIndexRoute: DealsIndexRoute,
