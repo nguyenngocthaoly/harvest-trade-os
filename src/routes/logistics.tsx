@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/trade/page-header";
 import { DOC_KEYS, SHIP_STAGES } from "@/lib/data";
 import { blVariance, canInvoice, canJoinShipment } from "@/lib/rules";
 import { meta, notify } from "@/lib/ui";
+import { DocumentReader } from "@/components/ai/document-reader";
 
 export const Route = createFileRoute("/logistics")({
   head: () => meta("Logistics", "Shipment kanban and export document checklist."),
@@ -34,7 +35,7 @@ function Logistics() {
         </div>))}</div>
       {sh && (() => { const tot = s.shipmentLotTotal(sh); const eligible = s.lots.filter((l) => l.dealId === sh.dealId && canJoinShipment(l.status)); return (
         <Panel title={`${t("Shipment")} ${sh.code}`} className="mt-4"><div className="grid gap-4 p-3 md:grid-cols-3">
-          <div><h4 className="mb-1 text-xs font-semibold">{t("Documents")}</h4>{DOC_KEYS.map((k) => <label key={k} className="flex items-center gap-2"><input type="checkbox" disabled={!ops} checked={sh.docs[k]} onChange={() => s.toggleDoc(sh.id, k)} />{k === "PHYTO" ? "Phyto" : k === "CO" ? "C/O" : k === "BL" ? "B/L" : k}</label>)}</div>
+          <div><h4 className="mb-1 text-xs font-semibold">{t("Documents")}</h4>{DOC_KEYS.map((k) => <label key={k} className="flex items-center gap-2"><input type="checkbox" disabled={!ops} checked={sh.docs[k]} onChange={() => s.toggleDoc(sh.id, k)} />{k === "PHYTO" ? "Phyto" : k === "CO" ? "C/O" : k === "BL" ? "B/L" : k}</label>)}<div className="mt-2"><DocumentReader sh={sh} lotTotal={tot} /></div></div>
           <div className="space-y-2"><h4 className="text-xs font-semibold">{t("Lots")}: {sh.lotIds.map((id) => s.lots.find((l) => l.id === id)?.code).join(", ") || "—"}</h4>
             {eligible.map((l) => <Button key={l.id} size="sm" variant="outline" disabled={!ops} className="mr-1" onClick={() => notify(s.addLotToShipment(sh.id, l.id), `${l.code} → ${sh.code}`)}>{t("Add lot")} {l.code} ({l.status})</Button>)}
             {eligible.length === 0 && <p className="text-xs text-muted-foreground">No Passed/Downgraded lots available</p>}</div>

@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ROLES, useTrade, type Role } from "@/lib/store";
 import { TODAY } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { AskData } from "@/components/ai/ask-data";
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: T[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -24,6 +25,7 @@ export function TopBar() {
       <SidebarTrigger />
       <span className="hidden text-xs text-muted-foreground sm:inline">{TODAY} · FX 25,400 VND/USD</span>
       <div className="ml-auto flex items-center gap-2">
+        <AskData />
         <Seg label="Language" value={lang} options={["en", "vi"]} onChange={setLang} />
         <Seg label="Currency" value={currency} options={["VND", "USD"]} onChange={setCurrency} />
         <Select value={role} onValueChange={(v) => setRole(v as Role)}>

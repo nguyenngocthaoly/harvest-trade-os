@@ -1,5 +1,10 @@
 export type Lang = "en" | "vi";
 const vi: Record<string, string> = {
+  "Ask Data": "Hỏi dữ liệu", Ask: "Hỏi", Question: "Câu hỏi", "AI audit log": "Nhật ký AI", "AI Document Reader": "AI đọc chứng từ",
+  "Upload B/L or Packing List": "Tải lên vận đơn hoặc phiếu đóng gói", "AI proposal": "Đề xuất AI", "AI proposal — review before use": "Đề xuất AI — kiểm tra trước khi dùng",
+  "AI proposal applied": "Đã áp dụng đề xuất AI", Type: "Loại", "Doc no.": "Số CT", Vessel: "Tàu", Container: "Container", Quantity: "Khối lượng",
+  "Qty mismatch": "Lệch khối lượng", "invoicing will be blocked": "sẽ chặn xuất hóa đơn", "Qty matches lot total": "Khớp tổng lô",
+  "Save edits & approve": "Lưu sửa & duyệt", Reject: "Từ chối", Time: "Thời gian", Feature: "Tính năng", Decision: "Quyết định", Details: "Chi tiết",
   Dashboard: "Tổng quan", Deals: "Hợp đồng", "Deal Workspace": "Không gian giao dịch", Suppliers: "Nhà cung cấp",
   "QC Inspection": "Kiểm định chất lượng", Logistics: "Logistics", Credit: "Tín dụng", Role: "Vai trò",
   "Volume (MT)": "Sản lượng (tấn)", "Margin %": "Biên lợi nhuận %", "OTIF %": "OTIF %", "Credit utilization": "Sử dụng hạn mức",

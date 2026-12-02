@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Simulated AI lives in src/lib/ai-sim.ts as pure deterministic functions (no LLM); every AI output is a proposal the user approves/edits/rejects, recorded via store.logAi. Why: prototype must be testable and auditable.

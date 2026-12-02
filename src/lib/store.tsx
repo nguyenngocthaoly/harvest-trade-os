@@ -16,6 +16,8 @@ const PERMS: Record<Perm, Role[]> = {
 };
 export type Currency = "VND" | "USD";
 type Result = string | null;
+export type AiDecision = "Approved" | "Edited & approved" | "Rejected";
+export interface AiAuditEntry { id: number; ts: string; feature: "Document Reader" | "Ask Data"; decision: AiDecision; role: Role; summary: string }
 
 function useTradeState() {
   const [role, setRole] = useState<Role>("Management");
@@ -25,6 +27,7 @@ function useTradeState() {
   const [lots, setLots] = useState<Lot[]>(seed.lots);
   const [shipments, setShipments] = useState<Shipment[]>(seed.shipments);
   const [advances, setAdvances] = useState<Advance[]>(seed.advances);
+  const [aiAudit, setAiAudit] = useState<AiAuditEntry[]>([]);
   const { suppliers, buyers, purchaseContracts } = seed;
 
   const t = useCallback((k: string) => translate(lang, k), [lang]);
@@ -123,7 +126,14 @@ function useTradeState() {
     return null;
   };
 
+  const logAi = (feature: AiAuditEntry["feature"], decision: AiDecision, summary: string, dealId?: string) => {
+    const ts = `${seed.TODAY} ${new Date().toTimeString().slice(0, 8)}`;
+    setAiAudit((xs) => [{ id: xs.length + 1, ts, feature, decision, role, summary }, ...xs]);
+    if (dealId) log(dealId, `AI ${feature}: ${decision} — ${summary}`);
+  };
+
   return {
+    aiAudit, logAi,
     role, setRole, lang, setLang, currency, setCurrency, t, can, money,
     suppliers, buyers, purchaseContracts, deals, lots, shipments, advances,
     supplierUsed, shipmentLotTotal,
