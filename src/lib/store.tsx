@@ -1,0 +1,145 @@
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import * as seed from "./data";
+import type { Advance, Deal, DocKey, Lot, QcResult, Shipment, ShipStage } from "./data";
+import {
+  canInvoice, canJoinShipment, canTransitionAdvance, canTransitionDeal, canTransitionLot,
+  checkAdvanceAgainstLimit, creditUsed, type AdvanceStatus, type DealStatus,
+} from "./rules";
+import { translate, type Lang } from "./i18n";
+
+export type Role = "Sales" | "Sourcing" | "Credit" | "QC" | "Ops" | "Finance" | "Management";
+export const ROLES: Role[] = ["Sales", "Sourcing", "Credit", "QC", "Ops", "Finance", "Management"];
+export type Perm = "deal" | "advance.request" | "advance.approve" | "advance.finance" | "qc" | "ship" | "invoice";
+const PERMS: Record<Perm, Role[]> = {
+  deal: ["Sales"], "advance.request": ["Sourcing"], "advance.approve": ["Credit"],
+  "advance.finance": ["Finance", "Credit"], qc: ["QC"], ship: ["Ops"], invoice: ["Finance"],
+};
+export type Currency = "VND" | "USD";
+type Result = string | null;
+
+function useTradeState() {
+  const [role, setRole] = useState<Role>("Management");
+  const [lang, setLang] = useState<Lang>("en");
+  const [currency, setCurrency] = useState<Currency>("VND");
+  const [deals, setDeals] = useState<Deal[]>(seed.deals);
+  const [lots, setLots] = useState<Lot[]>(seed.lots);
+  const [shipments, setShipments] = useState<Shipment[]>(seed.shipments);
+  const [advances, setAdvances] = useState<Advance[]>(seed.advances);
+  const { suppliers, buyers, purchaseContracts } = seed;
+
+  const t = useCallback((k: string) => translate(lang, k), [lang]);
+  const can = useCallback((p: Perm) => role === "Management" || PERMS[p].includes(role), [role]);
+  const money = useCallback((vnd: number, compact = false) => {
+    const v = currency === "VND" ? vnd : vnd / seed.FX_VND_PER_USD;
+    return new Intl.NumberFormat(currency === "VND" ? "vi-VN" : "en-US", {
+      style: "currency", currency, maximumFractionDigits: currency === "VND" ? 0 : compact ? 1 : 0,
+      ...(compact ? { notation: "compact" as const } : {}),
+    }).format(v);
+  }, [currency]);
+
+  const log = (dealId: string, text: string) =>
+    setDeals((ds) => ds.map((d) => (d.id === dealId ? { ...d, activity: [...d.activity, { ts: seed.TODAY, text: `${text} (${role})` }] } : d)));
+
+  const supplierUsed = (supplierId: string, list = advances) => creditUsed(list.filter((a) => a.supplierId === supplierId));
+
+  const transitionDeal = (id: string, to: DealStatus): Result => {
+    const d = deals.find((x) => x.id === id);
+    if (!d || !canTransitionDeal(d.status, to)) return "Invalid transition";
+    setDeals((ds) => ds.map((x) => (x.id === id ? { ...x, status: to } : x)));
+    log(id, `Status ${d.status} → ${to}`);
+    return null;
+  };
+
+  const startInspection = (lotId: string): Result => {
+    const l = lots.find((x) => x.id === lotId);
+    if (!l || !canTransitionLot(l.status, "Inspecting")) return "Invalid transition";
+    setLots((ls) => ls.map((x) => (x.id === lotId ? { ...x, status: "Inspecting" } : x)));
+    log(l.dealId, `${l.code} inspection started`);
+    return null;
+  };
+
+  const recordQc = (lotId: string, q: QcResult, failed: boolean): Result => {
+    const l = lots.find((x) => x.id === lotId);
+    const to = failed ? "Failed" : q.grade === "A" ? "Passed" : "Downgraded";
+    if (!l || !canTransitionLot(l.status, to)) return "Invalid transition";
+    setLots((ls) => ls.map((x) => (x.id === lotId ? { ...x, status: to, grade: q.grade, qc: q } : x)));
+    log(l.dealId, `${l.code} QC → ${to} (grade ${q.grade})`);
+    return null;
+  };
+
+  const addLotToShipment = (shipId: string, lotId: string): Result => {
+    const l = lots.find((x) => x.id === lotId);
+    const s = shipments.find((x) => x.id === shipId);
+    if (!l || !s) return "Not found";
+    if (!canJoinShipment(l.status)) return "Only Passed or Downgraded lots can join a shipment";
+    if (l.dealId !== s.dealId) return "Lot belongs to another deal";
+    setLots((ls) => ls.map((x) => (x.id === lotId ? { ...x, status: "Shipped" } : x)));
+    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, lotIds: [...x.lotIds, lotId] } : x)));
+    log(s.dealId, `${l.code} added to ${s.code}`);
+    return null;
+  };
+
+  const updateShipment = (shipId: string, patch: Partial<Pick<Shipment, "stage" | "blQtyMT">>) =>
+    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, ...patch } : x)));
+  const moveShipment = (shipId: string, stage: ShipStage) => {
+    const s = shipments.find((x) => x.id === shipId);
+    updateShipment(shipId, { stage });
+    if (s) log(s.dealId, `${s.code} → ${stage}`);
+  };
+  const toggleDoc = (shipId: string, doc: DocKey) =>
+    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, docs: { ...x.docs, [doc]: !x.docs[doc] } } : x)));
+
+  const shipmentLotTotal = (s: Shipment) => lots.filter((l) => s.lotIds.includes(l.id)).reduce((a, l) => a + l.qtyMT, 0);
+  const invoice = (shipId: string): Result => {
+    const s = shipments.find((x) => x.id === shipId);
+    if (!s) return "Not found";
+    if (!canInvoice(s.blQtyMT, shipmentLotTotal(s))) return "B/L quantity differs from lot total by more than 0.5%";
+    setShipments((ss) => ss.map((x) => (x.id === shipId ? { ...x, invoiced: true } : x)));
+    log(s.dealId, `${s.code} invoiced`);
+    return null;
+  };
+
+  const requestAdvance = (a: { supplierId: string; dealId: string; amountVnd: number; dueDate: string; purpose: string }): Result => {
+    const sup = suppliers.find((x) => x.id === a.supplierId);
+    if (!sup) return "Supplier not found";
+    const err = checkAdvanceAgainstLimit(a.amountVnd, sup.creditLimitVnd, supplierUsed(a.supplierId));
+    if (err) return err;
+    const code = `ADV-${301 + advances.length}`;
+    setAdvances((as) => [...as, { ...a, id: `A${as.length + 1}`, code, status: "Requested", requestedAt: seed.TODAY }]);
+    log(a.dealId, `${code} requested for ${sup.name}`);
+    return null;
+  };
+
+  const transitionAdvance = (id: string, to: AdvanceStatus): Result => {
+    const a = advances.find((x) => x.id === id);
+    if (!a || !canTransitionAdvance(a.status, to)) return "Invalid transition";
+    if (to === "Approved") {
+      const sup = suppliers.find((x) => x.id === a.supplierId);
+      const err = sup ? checkAdvanceAgainstLimit(a.amountVnd, sup.creditLimitVnd, supplierUsed(a.supplierId)) : "Supplier not found";
+      if (err) return err;
+    }
+    setAdvances((as) => as.map((x) => (x.id === id ? { ...x, status: to } : x)));
+    log(a.dealId, `${a.code} → ${to}`);
+    return null;
+  };
+
+  return {
+    role, setRole, lang, setLang, currency, setCurrency, t, can, money,
+    suppliers, buyers, purchaseContracts, deals, lots, shipments, advances,
+    supplierUsed, shipmentLotTotal,
+    transitionDeal, startInspection, recordQc, addLotToShipment, updateShipment, moveShipment, toggleDoc, invoice,
+    requestAdvance, transitionAdvance,
+  };
+}
+
+type Store = ReturnType<typeof useTradeState>;
+const Ctx = createContext<Store | null>(null);
+export function TradeProvider({ children }: { children: ReactNode }) {
+  const store = useTradeState();
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+export function useTrade() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("useTrade outside TradeProvider");
+  return useMemo(() => s, [s]);
+}
